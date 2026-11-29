@@ -829,3 +829,25 @@ Commit `e398308`. Produksi = v74. Script generator: `$LOCALAPPDATA/Temp/qa/gener
 - XLSX rekap pembayaran akan menampilkan nama lengkap.
 
 Verifikasi: dump pay = 500, penerima distribution = `Ellerick Darren Lestyono: 500`, Oktober hidden = 361.
+
+## v75 — Denda Javanese terkunci per-log (29 Nov 2026)
+
+- **Masalah**: log Javanese yang sudah tercatat dengan denda Rp 2.000 ikut berubah jadi Rp 4.000 saat tarif Javanese diubah di Pengaturan.
+- **Fix**: field `denda` disimpan per log saat entri dibuat (`js/spa.js`), dan perhitungan tagihan/rekap memakai `log.denda` kalau ada — fallback ke tarif saat ini hanya untuk log lama yang belum punya `denda`.
+- `api/index.js` `save`/`save_bulk` menerima `body.denda` (default 2000).
+- `js/rekap.js`: helper `dendaOf(r)` — rekap harian dan XLSX pakai denda terkunci.
+- Backfill D1: 87 log Javanese lama di-set `denda=2000`.
+- Verifikasi: total denda Oktober tetap 722.000 (361 × 2.000) walau tarif Javanese dinaikkan ke 4.000.
+
+## v76 — Satu password admin untuk gerbang + aksi input (30 Nov 2026)
+
+- **Masalah**: ganti password lewat "Ganti Password" sukses, tapi aksi input (lunasi, hapus log, hidden, kertas, CRUD, ekspor, dump) tetap ditolak karena `isAdmin()` hanya mengecek env `ADMIN_PASSWORD`/`ADMIN_PIN`, bukan password gerbang di D1.
+- **Fix**: `isAdminAsync()` / `isStrictAdminAsync()` — cek env dulu (backward compat), lalu fallback verifikasi hash `webpass` D1 (`sha256(salt + ':' + pass)`).
+- Semua call site `isAdmin(body.password)` → `await isAdminAsync(body.password)`; `isStrictAdmin` → `await isStrictAdminAsync` (aksi destruktif tetap wajib panjang >= 6, bukan PIN 4 digit).
+- Verifikasi live: password gerbang custom diterima untuk `pay_bulk`; `LIS26-27` tetap jalan; password salah tetap 401.
+
+## v77 — Nol sisa Vercel (30 Nov 2026)
+
+- Comment `Vercel Blob` / `Vercel Functions` di `index.html`, `js/api.js`, `js/spa.js`, `functions/api/[[path]].js` diganti ke Cloudflare D1 / Pages Functions.
+- `.gitignore`: entry `.vercel/` dihapus.
+- `package.json` sudah nol dependency Vercel; `node_modules` tidak ada paket vercel.
