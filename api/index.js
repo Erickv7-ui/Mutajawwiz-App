@@ -109,6 +109,29 @@ function isAdmin(pw) {
 function isStrictAdmin(pw) {
   return String(pw || '').trim() === ADMIN_PASSWORD;
 }
+/** Password yang diubah user lewat "Ganti Password" (webpass D1) juga berlaku
+ *  untuk aksi input, supaya satu sandi untuk semua. */
+async function isAdminAsync(pw) {
+  const v = String(pw || '').trim();
+  if (v === ADMIN_PASSWORD || v === ADMIN_PIN) return true;
+  try {
+    const rec = await readWebPass();
+    if (rec && rec.hash && rec.salt) return safeEq(passHash(v, rec.salt), rec.hash);
+  } catch {}
+  return false;
+}
+/** Aksi destruktif wajib Server Pass panjang, bukan PIN 4 digit.
+ *  Password custom (webpass) juga boleh asal panjang >= 6. */
+async function isStrictAdminAsync(pw) {
+  const v = String(pw || '').trim();
+  if (v === ADMIN_PASSWORD) return true;
+  if (v.length < 6) return false;
+  try {
+    const rec = await readWebPass();
+    if (rec && rec.hash && rec.salt) return safeEq(passHash(v, rec.salt), rec.hash);
+  } catch {}
+  return false;
+}
 
 /**
  * Kunci identitas entri. Dulu berbasis isi (tanggal+nama+bahasa+ucapan+kamar+pengabsen),
@@ -535,7 +558,7 @@ const handler = async (req, res) => {
 
     // Tandai satu tagihan (tanggal + stambuk) LUNAS / batal lunas
     if (action === 'pay' || action === 'unpay') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       const tgl = String(body.tgl || '').trim();
@@ -573,7 +596,7 @@ const handler = async (req, res) => {
 
     // Lunasi massal (batch)
     if (action === 'pay_bulk') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       let items = body.items;
@@ -616,7 +639,7 @@ const handler = async (req, res) => {
 
     // Toggle hidden payment (bayar tapi tidak masuk hitung total)
     if (action === 'toggle_hidden') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       const tgl = String(body.tgl || '').trim();
@@ -651,7 +674,7 @@ const handler = async (req, res) => {
     // Set hidden untuk BANYAK tagihan sekaligus — 1 tulis.
     // body: { items: [{ tgl, stambuk, nama }], hidden: true|false, password, penerima }
     if (action === 'hidden_bulk') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       const items = Array.isArray(body.items) ? body.items : [];
@@ -687,7 +710,7 @@ const handler = async (req, res) => {
 
     // Deduplikasi log (hapus backfill duplikat) — hapus baris yang kontennya sama dengan baris lebih awal
     if (action === 'dedupe_logs') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       try {
@@ -714,7 +737,7 @@ const handler = async (req, res) => {
 
     // Hapus satu log absensi
     if (action === 'deleteLog') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       const id = String(body.id_log || body.id || '').trim();
@@ -735,7 +758,7 @@ const handler = async (req, res) => {
     // ---------- kertas hukuman (tambahan biaya per lembar) ----------
     // body: { tgl, stambuk, nama, jumlah, harga, password }
     if (action === 'kertas_add') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       const tgl = String(body.tgl || '').trim().slice(0, 10);
@@ -765,7 +788,7 @@ const handler = async (req, res) => {
 
     // Hapus satu entri kertas
     if (action === 'kertas_del') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       const id = String(body.id || body.id_kertas || '').trim();
@@ -783,7 +806,7 @@ const handler = async (req, res) => {
 
     // CRUD database (anggota / lis)
     if (action === 'db-save' || action === 'db-delete') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       const table = body.table === 'lis' ? 'lis' : 'anggota';
@@ -828,7 +851,7 @@ const handler = async (req, res) => {
     }
 
     if (action === 'export') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       try {
@@ -845,7 +868,7 @@ const handler = async (req, res) => {
     // Salinan mentah semua data (tanpa gabung status bayar) — dipakai skrip
     // migrasi / cadangan manual.
     if (action === 'dump') {
-      if (!isAdmin(body.password)) {
+      if (!(await isAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah' });
       }
       try {
@@ -865,7 +888,7 @@ const handler = async (req, res) => {
 
     // Terima salinan data (dari `dump`) dan tulis ke D1. Wajib Server Pass.
     if (action === 'migrate_d1') {
-      if (!isStrictAdmin(body.password)) {
+      if (!(await isStrictAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah (migrasi wajib Server Pass)' });
       }
       try {
@@ -894,7 +917,7 @@ const handler = async (req, res) => {
     }
 
     if (action === 'clearall') {
-      if (!isStrictAdmin(body.password)) {
+      if (!(await isStrictAdminAsync(body.password))) {
         return send(res, 401, { ok: false, error: 'Password admin salah (Hapus Semua Data wajib Server Pass)' });
       }
       try {
