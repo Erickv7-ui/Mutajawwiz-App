@@ -1,4 +1,4 @@
-/* api.js — wrapper cloud API (Vercel Functions + Vercel Blob)
+/* api.js — wrapper Cloudflare Functions + D1
  * Dipakai semua modul (spa.js, rekap.js, db.js).
  * Default endpoint: /api (same-origin). Bisa diubah di Pengaturan → lis2627_api_url.
  */

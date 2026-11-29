@@ -472,8 +472,8 @@
 
     /**
      * Terapkan log dari cloud.
-     * Blob Vercel bisa telat ~20 detik setelah menulis (read-after-write), jadi
-     * cloud TIDAK lagi menimpa mentah-mentah:
+     * Cloudflare D1 eventual-consistency ringan; karena itu cloud TIDAK lagi
+     * menimpa mentah-mentah:
      *  - entri yang baru dicatat di perangkat ini (maks 30 menit) dipertahankan
      *    kalau belum muncul di cloud;
      *  - entri yang lebih tua tetap percaya cloud (hapus/edit dari perangkat lain jalan);

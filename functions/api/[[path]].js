@@ -3,7 +3,7 @@
  *
  * api/index.js ditulis untuk gaya Node (req,res). Di sini Request/Response
  * Cloudflare dijembatani ke bentuk itu, jadi SATU kode backend dipakai di
- * Vercel, Node biasa (server.js), dan Cloudflare.
+ * Cloudflare Pages Functions dan server.js (dev lokal).
  *
  * Binding D1 (`env.DB`) otomatis jadi driver database.
  */
