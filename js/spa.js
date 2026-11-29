@@ -791,7 +791,9 @@
         map[key].logs.push(log);
         if (log.bahasa === 'Javanese') {
           map[key].java++;
-          map[key].totalDenda += tarif.Javanese;
+          // Denda Javanese dikunci saat log dibuat (log.denda). Log lama yang
+          // sudah terlanjur 2k tidak ikut berubah kalau tarif diubah.
+          map[key].totalDenda += (log.denda != null ? Number(log.denda) : tarif.Javanese);
         } else {
           map[key].indo++;
           map[key].totalDenda += tarif.Indonesian;
@@ -1095,7 +1097,8 @@
         bahasa,
         ucapan: ucapan || 'None',
         pengabsen,
-        lunas: false
+        lunas: false,
+        denda: getTarif()[bahasa]
       };
 
       try {

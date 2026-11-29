@@ -19,6 +19,12 @@
     var t = H().getTarif ? H().getTarif() : { Indonesian: 2000, Javanese: 2000 };
     return String(bahasa).toLowerCase().indexOf('jav') !== -1 ? t.Javanese : t.Indonesian;
   }
+  // Denda per-log dikunci saat entri dibuat (log.denda). Kalau ada, pakai itu
+  // supaya log lama tidak ikut berubah kalau tarif diubah kemudian.
+  function dendaOf(r) {
+    var d = Number(r && r.denda);
+    return isNaN(d) ? tarifOf(r && r.bahasa) : d;
+  }
 
   function filteredRows() {
     var logs = H().logs || [];
@@ -48,7 +54,7 @@
 
     var totalDenda = 0, totalLunas = 0;
     rows.forEach(function (r) {
-      var d = tarifOf(r.bahasa);
+      var d = dendaOf(r);
       totalDenda += d;
       if (r.lunas) totalLunas += d;
     });
@@ -64,7 +70,7 @@
     if (empty) empty.classList.toggle('hidden', rows.length > 0);
 
     tbody.innerHTML = rows.map(function (r, i) {
-      var denda = tarifOf(r.bahasa);
+      var denda = dendaOf(r);
       return '<tr>' +
         '<td class="font-mono-code text-xs">' + (i + 1) + '</td>' +
         '<td class="font-mono-code text-xs">' + esc(r.waktu || String(r.timestamp || '').slice(11, 16)) + '</td>' +

@@ -18,7 +18,7 @@ function driverName() { return 'd1'; }
 function hasDb() { return !!_rt.d1; }
 
 // versi kode server — dipakai untuk memastikan deploy sudah jalan
-const SERVER_VERSION = 'v74';
+const SERVER_VERSION = 'v75';
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'LIS26-27';
 // PIN Pusat (dipakai UI untuk buka sesi admin). Server menerima PIN ini juga
@@ -464,6 +464,7 @@ const handler = async (req, res) => {
             kamar: bodyItem.kamar || '',
             bahasa: bodyItem.bahasa || 'Indonesian',
             ucapan: bodyItem.ucapan || 'None',
+            denda: bodyItem.denda != null ? bodyItem.denda : 2000
           };
           // Anti-dobel hanya untuk kiriman ulang batch yang sama (id dari klien).
           // Absen dobel yang disengaja punya id berbeda → tetap dicatat.
@@ -513,6 +514,7 @@ const handler = async (req, res) => {
         kamar: body.kamar || '',
         bahasa: body.bahasa || 'Indonesian',
         ucapan: body.ucapan || 'None',
+        denda: body.denda != null ? body.denda : 2000
       };
       try {
         return await withLogsLock(async () => {
