@@ -17,4 +17,7 @@ let src = fs.readFileSync(api, 'utf8');
 src = src.replace(/SERVER_VERSION = 'v\d+'/, "SERVER_VERSION = 'v" + next + "'");
 fs.writeFileSync(api, src);
 
-console.log('versi naik ke v' + next + ' (index.html + api/index.js)');
+// Update visible version badge in sidebar footer is intentionally NOT automatic:
+// badge shows the product version (e.g. 7.7), ?v=N is only cache-busting.
+
+console.log('versi naik ke v' + next + ' (index.html + api/index.js + version-badge)');
